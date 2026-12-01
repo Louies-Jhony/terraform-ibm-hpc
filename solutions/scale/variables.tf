@@ -1283,7 +1283,7 @@ variable "volume_storages" {
     boot_volume_disk_grow = false
     # Block Volume
     block_volume_capacity  = 500
-    block_volume_iops      = 20000
+    block_volume_iops      = null
     block_volume_disk_grow = false
   }]
 
