@@ -595,7 +595,8 @@ locals {
     name     = "data-volume"
     profile  = "general-purpose"
     capacity = try(var.volume_storages[0].block_volume_capacity, "")
-    iops     = try(var.volume_storages[0].block_volume_iops, "")
+    # IOPS is not supported by the general-purpose profile (the provider rejects it), so it is never set.
+    iops = null
   }] : []
 }
 

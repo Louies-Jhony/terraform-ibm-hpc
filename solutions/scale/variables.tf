@@ -1307,17 +1307,17 @@ variable "volume_storages" {
         &&
         (
           v.block_volume_capacity == null || v.block_volume_capacity == "" ? true : (
-            v.block_volume_iops != null &&
-            (v.block_volume_iops >= 3000) &&
-            v.block_volume_iops <= (
-              v.block_volume_capacity <= 20 ? 3000 :
-              v.block_volume_capacity <= 50 ? 5000 :
-              v.block_volume_capacity <= 80 ? 20000 :
-              v.block_volume_capacity <= 100 ? 30000 :
-              v.block_volume_capacity <= 130 ? 45000 :
-              v.block_volume_capacity <= 150 ? 60000 :
-              64000
-            )
+            v.block_volume_iops == null ? true : (
+              (v.block_volume_iops >= 3000) &&
+              v.block_volume_iops <= (
+                v.block_volume_capacity <= 20 ? 3000 :
+                v.block_volume_capacity <= 50 ? 5000 :
+                v.block_volume_capacity <= 80 ? 20000 :
+                v.block_volume_capacity <= 100 ? 30000 :
+                v.block_volume_capacity <= 130 ? 45000 :
+                v.block_volume_capacity <= 150 ? 60000 :
+                64000
+            ))
           )
         )
       )
@@ -1330,8 +1330,8 @@ Invalid volume_storages configuration:
     * boot_volume_size, boot_volume_iops (>=3000), and boot_volume_disk_grow are required
 - If boot_volume_profile = "general-purpose":
     * boot_volume_iops must be null or 0
-- If block_volume_capacity is not null or empty:
-    * block_volume_iops must be >= 3000 and within correct range for capacity
+- block_volume_iops is optional and ignored, because block volumes always use the general-purpose profile.
+  If it is set, it must be >= 3000 and within the correct range for the capacity
 EOT
   }
 }
