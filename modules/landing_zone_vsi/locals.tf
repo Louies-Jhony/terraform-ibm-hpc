@@ -142,7 +142,7 @@ locals {
   # Findings: Singe zone multi-vNICs VSIs deployment & multi-zone single vNIC VSIs deployment are supported.
   client_subnets    = var.client_subnets
   compute_subnet_id = var.compute_subnet_id
-  storage_subnets   = var.storage_subnets
+  storage_subnets   = local.tie_breaker_only_zone ? [for subnet in var.storage_subnets : subnet if subnet.zone != var.zones[2]] : var.storage_subnets
   protocol_subnets  = var.protocol_subnets
 
   # The management nodes are not zone redundant: a single node is placed in the first zone.
@@ -150,7 +150,9 @@ locals {
   #management_storage_subnets = length(local.storage_subnets) == 0 ? [] : [local.storage_subnets[0]]
 
   # The tie-breaker node is placed in the last zone (the first and only zone in a single zone deployment).
-  tie_breaker_storage_subnets = length(local.storage_subnets) == 0 ? [] : [local.storage_subnets[length(local.storage_subnets) - 1]]
+  # With three zones the third zone only hosts the tie-breaker node; otherwise it is placed in the last zone.
+  tie_breaker_only_zone       = var.scheduler == "Scale" && length(var.zones) == 3
+  tie_breaker_storage_subnets = local.tie_breaker_only_zone ? [for subnet in var.storage_subnets : subnet if subnet.zone == var.zones[2]] : (length(local.storage_subnets) == 0 ? [] : [local.storage_subnets[length(local.storage_subnets) - 1]])
 
   compute_public_key_content  = one(module.compute_key[*].public_key_content)
   compute_private_key_content = one(module.compute_key[*].private_key_content)

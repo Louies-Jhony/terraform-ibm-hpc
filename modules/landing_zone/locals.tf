@@ -45,6 +45,10 @@ locals {
   # Future use
   #zone_count = length(local.active_zones)
 
+  # Scale multi-zone: when three zones are given, the third zone is dedicated to the storage tie-breaker node.
+  # Only the storage subnet is created in that zone (no compute, client or protocol subnets).
+  tie_breaker_only_zone = var.scheduler == "Scale" && length(local.active_zones) == 3 ? local.active_zones[2] : null
+
   bastion_sg_variable_cidr_list = split(",", var.cluster_cidr)
 
   # Address Prefixes calculation
@@ -60,21 +64,21 @@ locals {
   # Subnet calculation
   active_subnets = {
     for zone in local.zones : zone => contains(local.active_zones, zone) ? [
-      local.client_instance_count != 0 || var.enable_private_path_nlb ? {
+      (local.client_instance_count != 0 || var.enable_private_path_nlb) && zone != local.tie_breaker_only_zone ? {
         name           = var.enable_private_path_nlb && local.client_instance_count == 0 ? "ppnlb-subnet-${zone}" : "client-subnet-${zone}"
         acl_name       = "hpc-acl"
         cidr           = var.client_subnets_cidr[index(local.active_zones, zone)]
         public_gateway = true
         no_addr_prefix = true
       } : null,
-      # Compute subnet is always created without any conditions
-      {
+      # Compute subnet is always created, except in the tie-breaker only zone
+      zone != local.tie_breaker_only_zone ? {
         name           = "compute-subnet-${zone}"
         acl_name       = "hpc-acl"
         cidr           = var.vpc_cluster_private_subnets_cidr_blocks[index(local.active_zones, zone)]
         public_gateway = true
         no_addr_prefix = true
-      },
+      } : null,
       local.storage_instance_count != 0 ? {
         name           = "storage-subnet-${zone}"
         acl_name       = "hpc-acl"
@@ -82,7 +86,7 @@ locals {
         public_gateway = true
         no_addr_prefix = true
       } : null,
-      local.storage_instance_count != 0 && local.protocol_instance_count != 0 ? {
+      local.storage_instance_count != 0 && local.protocol_instance_count != 0 && zone != local.tie_breaker_only_zone ? {
         name           = "protocol-subnet-${zone}"
         acl_name       = "hpc-acl"
         cidr           = var.protocol_subnets_cidr[index(local.active_zones, zone)]
