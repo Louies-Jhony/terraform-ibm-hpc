@@ -114,11 +114,13 @@ locals {
   # Calculate network acl rules (can be done inplace in vpcs)
   # TODO: VPN expectation
   cidrs_network_acl_rules = compact(flatten(["0.0.0.0/0"]))
+  # Scale: allow any to any (inbound and outbound); other schedulers are restricted to the cluster CIDR.
+  acl_cluster_cidr = var.scheduler == "Scale" ? "0.0.0.0/0" : var.cluster_cidr
   network_acl_inbound_rules = [
     for cidr_index in range(length(local.cidrs_network_acl_rules)) : {
       name        = format("allow-inbound-%s", cidr_index + 1)
       action      = "allow"
-      destination = var.cluster_cidr
+      destination = local.acl_cluster_cidr
       direction   = "inbound"
       source      = element(local.cidrs_network_acl_rules, cidr_index)
     }
@@ -129,7 +131,7 @@ locals {
       action      = "allow"
       destination = element(local.cidrs_network_acl_rules, cidr_index)
       direction   = "outbound"
-      source      = var.cluster_cidr
+      source      = local.acl_cluster_cidr
     }
   ]
   network_acl_rules = flatten([local.network_acl_inbound_rules, local.network_acl_outbound_rules])
